@@ -1,0 +1,1739 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>نظام البيع والجرد الذكي | عالم الدخان</title>
+    <!-- خط القاهرة العربي العصري -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- مكتبة Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- أيقونات Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- مكتبة Tone.js للتأثيرات الصوتية الخفيفة عند البيع -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- مكتبة حفظ التقرير كصورة -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Cairo', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#fffbeb',
+                            100: '#fef3c7',
+                            500: '#f59e0b',
+                            600: '#d97706',
+                            700: '#b45309',
+                        },
+                        dark: {
+                            900: '#0f172a',
+                            800: '#1e293b',
+                            700: '#334155',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f1f5f9;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+        .product-card:active {
+            transform: scale(0.96);
+        }
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #printable-report, #printable-report * {
+                visibility: visible;
+            }
+            #printable-report {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                background: white !important;
+                color: black !important;
+                padding: 20px;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="text-slate-800 pb-8">
+
+    <!-- الشريط العلوي (Header) -->
+    <header class="bg-slate-900 text-white sticky top-0 z-40 shadow-lg border-b border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <button onclick="openSidebar()" title="القائمة الرئيسية" class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 active:scale-95 flex items-center justify-center shadow-md transition">
+                    <i data-lucide="menu" class="w-6 h-6 text-white"></i>
+                </button>
+                <div>
+                    <h1 class="font-extrabold text-lg md:text-xl leading-tight tracking-wide text-amber-400">عالم الدخان</h1>
+                    <p id="header-date" class="text-xs text-slate-300 font-semibold">جاري تحميل التاريخ...</p>
+                </div>
+            </div>
+
+            <!-- زر الصوت -->
+            <div class="flex items-center gap-2">
+                <button onclick="toggleSound()" id="sound-toggle-btn" title="تفعيل/كتم صوت النقر" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 transition">
+                    <i data-lucide="volume-2" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- القائمة الجانبية المنزلقة (Sidebar Drawer) -->
+    <div id="sidebar-backdrop" onclick="closeSidebar()" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 transition-opacity duration-300 opacity-0"></div>
+    <aside id="app-sidebar" class="fixed top-0 right-0 bottom-0 w-72 max-w-[82vw] bg-slate-900 text-white z-50 shadow-2xl border-l border-slate-800 transform translate-x-full transition-transform duration-300 ease-out flex flex-col">
+        <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center shadow">
+                    <i data-lucide="menu" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <h2 class="font-black text-base text-amber-400">عالم الدخان</h2>
+                    <span class="text-[11px] text-slate-400 font-semibold">القائمة الرئيسية</span>
+                </div>
+            </div>
+            <button onclick="closeSidebar()" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300 transition">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <nav class="p-3 space-y-2 flex-1 overflow-y-auto">
+            <button onclick="switchTab('pos')" id="nav-sidebar-pos" class="sidebar-nav-btn w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl font-extrabold text-sm transition-all bg-amber-500 text-slate-900 shadow-md">
+                <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                <span>لوحة التحكم</span>
+            </button>
+            <button onclick="switchTab('days')" id="nav-sidebar-days" class="sidebar-nav-btn w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl font-extrabold text-sm transition-all text-slate-300 hover:text-white hover:bg-slate-800">
+                <i data-lucide="calendar-days" class="w-5 h-5"></i>
+                <span>سجل الأيام</span>
+            </button>
+            <button onclick="switchTab('inventory')" id="nav-sidebar-inventory" class="sidebar-nav-btn w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl font-extrabold text-sm transition-all text-slate-300 hover:text-white hover:bg-slate-800">
+                <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+                <span>الجرد و التقارير</span>
+            </button>
+            <button onclick="switchTab('manage')" id="nav-sidebar-manage" class="sidebar-nav-btn w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl font-extrabold text-sm transition-all text-slate-300 hover:text-white hover:bg-slate-800">
+                <i data-lucide="package-plus" class="w-5 h-5"></i>
+                <span>إدارة المنتجات</span>
+            </button>
+        </nav>
+
+        <div class="p-4 border-t border-slate-800 text-center">
+            <p class="text-xs text-slate-400 font-semibold">نظام البيع والجرد الذكي</p>
+        </div>
+    </aside>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="max-w-7xl mx-auto px-3 md:px-6 pt-4">
+
+        <!-- ========================================== -->
+        <!-- 1. قسم لوحة التحكم -->
+        <!-- ========================================== -->
+        <section id="tab-pos" class="space-y-4">
+            
+            <div class="grid grid-cols-3 gap-2 md:gap-4">
+                <div class="bg-emerald-50/80 rounded-2xl p-3 md:p-4 border border-emerald-200 shadow-sm flex flex-col justify-between">
+                    <span class="text-[10px] md:text-xs font-bold text-emerald-800 block truncate">مبيعات اليوم</span>
+                    <span id="pos-today-total" class="text-sm sm:text-lg md:text-2xl font-black text-emerald-600 truncate my-1">0 د.ع</span>
+                    <span class="text-[9px] text-emerald-700 font-semibold hidden sm:block">الدخل الحالي</span>
+                </div>
+
+                <div class="bg-white rounded-2xl p-3 md:p-4 border border-slate-200 shadow-sm flex flex-col justify-between">
+                    <span class="text-[10px] md:text-xs font-bold text-slate-500 block truncate">القطع المباعة</span>
+                    <span id="pos-today-count" class="text-sm sm:text-lg md:text-2xl font-black text-slate-800 truncate my-1">0</span>
+                    <span class="text-[9px] text-slate-400 font-semibold hidden sm:block">إجمالي القطع</span>
+                </div>
+
+                <button onclick="openDayDetailsModal(getLocalDateStr())" class="bg-slate-900 hover:bg-slate-800 text-white rounded-2xl p-3 md:p-4 shadow-sm flex flex-col justify-between transition active:scale-95 text-right group">
+                    <span class="text-[10px] md:text-xs font-bold text-amber-400 block truncate">سجل المبيعات</span>
+                    <span class="text-xs sm:text-sm md:text-base font-black text-white truncate my-1 group-hover:text-amber-300 transition">تعديل / حذف</span>
+                    <span class="text-[9px] text-slate-300 font-semibold hidden sm:block">إدارة مبيعات اليوم</span>
+                </button>
+            </div>
+
+            <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200 space-y-3">
+                <div class="relative">
+                    <i data-lucide="search" class="w-5 h-5 text-slate-400 absolute right-3.5 top-3.5"></i>
+                    <input type="text" id="pos-search" oninput="renderPOSProducts()" placeholder="أبحث عن أسم المعسل، الفحم، الفيب ..." class="w-full bg-slate-50 border border-slate-200 rounded-xl pr-11 pl-4 py-3 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white transition">
+                </div>
+
+                <div class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar" id="pos-categories">
+                    <button onclick="setPOSCategory('الكل')" class="cat-btn active whitespace-nowrap px-4 py-2.5 rounded-xl font-bold text-sm bg-amber-500 text-slate-900 shadow-sm transition">الكل</button>
+                    <button onclick="setPOSCategory('معسل')" class="cat-btn whitespace-nowrap px-4 py-2.5 rounded-xl font-bold text-sm bg-slate-100 text-slate-600 hover:bg-slate-200 transition">معسل</button>
+                    <button onclick="setPOSCategory('فحم')" class="cat-btn whitespace-nowrap px-4 py-2.5 rounded-xl font-bold text-sm bg-slate-100 text-slate-600 hover:bg-slate-200 transition">فحم</button>
+                    <button onclick="setPOSCategory('فيب')" class="cat-btn whitespace-nowrap px-4 py-2.5 rounded-xl font-bold text-sm bg-slate-100 text-slate-600 hover:bg-slate-200 transition">فيب</button>
+                    <button onclick="setPOSCategory('ملحقات')" class="cat-btn whitespace-nowrap px-4 py-2.5 rounded-xl font-bold text-sm bg-slate-100 text-slate-600 hover:bg-slate-200 transition">ملحقات</button>
+                    <button onclick="setPOSCategory('نركيلة')" class="cat-btn whitespace-nowrap px-4 py-2.5 rounded-xl font-bold text-sm bg-slate-100 text-slate-600 hover:bg-slate-200 transition">نركيلة</button>
+                    <button onclick="setPOSCategory('ألعاب')" class="cat-btn whitespace-nowrap px-4 py-2.5 rounded-xl font-bold text-sm bg-slate-100 text-slate-600 hover:bg-slate-200 transition">ألعاب</button>
+                </div>
+            </div>
+
+            <div id="pos-products-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 md:gap-4"></div>
+
+            <div id="pos-empty-state" class="hidden text-center py-12 bg-white rounded-2xl border border-slate-200">
+                <i data-lucide="package-open" class="w-14 h-14 text-slate-300 mx-auto mb-3"></i>
+                <p class="text-slate-500 font-bold text-lg">لا توجد منتجات متوفرة حالياً</p>
+                <button onclick="switchTab('manage')" class="mt-4 bg-amber-500 text-slate-900 px-5 py-2.5 rounded-xl font-bold text-sm">إضافة منتج جديد</button>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 2. قسم سجل الأيام -->
+        <!-- ========================================== -->
+        <section id="tab-days" class="hidden space-y-5">
+            <!-- شريط التحكم العلوي لسجل الأيام -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                <div>
+                    <h2 class="font-black text-lg text-slate-900 flex items-center gap-2">
+                        <i data-lucide="calendar-days" class="w-5 h-5 text-amber-500"></i>
+                        <span>سجل الأيام والمبيعات السابقة</span>
+                    </h2>
+                    <p class="text-xs text-slate-500 font-semibold mt-0.5">الإضافة متاحة لليوم والأيام السابقة فقط، ويمكنك حذف أي يوم مضاف في أي وقت.</p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <!-- زر التبديل بين التقويم والقائمة -->
+                    <div class="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl">
+                        <button onclick="setDaysViewMode('calendar')" id="days-view-calendar" class="px-3.5 py-2 rounded-lg font-bold text-xs bg-white text-slate-900 shadow flex items-center gap-1.5 transition">
+                            <i data-lucide="calendar" class="w-4 h-4 text-amber-600"></i>
+                            <span>التقويم</span>
+                        </button>
+                        <button onclick="setDaysViewMode('list')" id="days-view-list" class="px-3.5 py-2 rounded-lg font-bold text-xs text-slate-600 hover:text-slate-900 flex items-center gap-1.5 transition">
+                            <i data-lucide="list" class="w-4 h-4"></i>
+                            <span>قائمة الأيام</span>
+                        </button>
+                    </div>
+
+                    <!-- زر إضافة يوم جديد -->
+                    <button onclick="openAddNewDayModal()" class="bg-amber-500 hover:bg-amber-600 active:scale-95 text-slate-900 px-4 py-2.5 rounded-xl font-black text-xs sm:text-sm shadow-sm flex items-center gap-1.5 transition">
+                        <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+                        <span>إضافة يوم جديد</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- عرض التقويم الشهري -->
+            <div id="days-calendar-container" class="bg-white rounded-2xl p-4 md:p-5 shadow-sm border border-slate-200 space-y-4">
+                <div class="flex items-center justify-between">
+                    <button onclick="changeCalendarMonth(-1)" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center gap-1 text-xs transition">
+                        <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                        <span class="hidden sm:inline">الشهر السابق</span>
+                    </button>
+                    <div class="text-center">
+                        <h3 id="calendar-month-title" class="font-black text-lg md:text-xl text-slate-900">كانون الأول 2026</h3>
+                        <button onclick="resetCalendarToToday()" class="text-[11px] font-bold text-amber-600 hover:underline mt-0.5">العودة للشهر الحالي</button>
+                    </div>
+                    <button onclick="changeCalendarMonth(1)" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center gap-1 text-xs transition">
+                        <span class="hidden sm:inline">الشهر التالي</span>
+                        <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <!-- أسماء أيام الأسبوع -->
+                <div class="grid grid-cols-7 gap-1.5 text-center border-b border-slate-100 pb-2">
+                    <div class="text-xs font-extrabold text-slate-500">الأحد</div>
+                    <div class="text-xs font-extrabold text-slate-500">الإثنين</div>
+                    <div class="text-xs font-extrabold text-slate-500">الثلاثاء</div>
+                    <div class="text-xs font-extrabold text-slate-500">الأربعاء</div>
+                    <div class="text-xs font-extrabold text-slate-500">الخميس</div>
+                    <div class="text-xs font-extrabold text-slate-500">الجمعة</div>
+                    <div class="text-xs font-extrabold text-slate-500">السبت</div>
+                </div>
+
+                <!-- شبكة أيام الشهر -->
+                <div id="calendar-days-grid" class="grid grid-cols-7 gap-1.5 md:gap-2"></div>
+
+                <div class="flex flex-wrap items-center gap-4 pt-2 border-t border-slate-100 text-xs text-slate-500 font-semibold">
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span>
+                        <span>يوم مسجل به مبيعات</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded-full bg-amber-400 inline-block"></span>
+                        <span>يوم مضاف يدوياً (بدون مبيعات بعد)</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded-full border-2 border-slate-900 inline-block"></span>
+                        <span>اليوم الحالي</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded-full bg-slate-200 inline-block"></span>
+                        <span>أيام قادمة (غير متاحة للإضافة)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- عرض قائمة الأيام -->
+            <div id="days-list-container" class="hidden space-y-3">
+                <div id="days-list-items" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+                <div id="days-list-empty" class="hidden bg-white rounded-2xl p-10 text-center border border-slate-200">
+                    <i data-lucide="calendar-off" class="w-12 h-12 text-slate-300 mx-auto mb-3"></i>
+                    <p class="text-slate-500 font-bold text-base">لا توجد أيام مسجلة حتى الآن</p>
+                    <button onclick="openAddNewDayModal()" class="mt-3 bg-amber-500 text-slate-900 px-4 py-2 rounded-xl font-bold text-xs">إضافة يوم جديد</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 3. قسم الجرد والتقارير -->
+        <!-- ========================================== -->
+        <section id="tab-inventory" class="hidden space-y-5">
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+                <div class="grid grid-cols-3 gap-2 bg-slate-100 p-1.5 rounded-xl">
+                    <button onclick="setReportPeriod('daily')" id="rep-tab-daily" class="rep-tab py-2.5 px-4 rounded-lg font-bold text-sm bg-white text-slate-900 shadow transition">الجرد اليومي</button>
+                    <button onclick="setReportPeriod('weekly')" id="rep-tab-weekly" class="rep-tab py-2.5 px-4 rounded-lg font-bold text-sm text-slate-600 hover:text-slate-900 transition">الجرد الأسبوعي</button>
+                    <button onclick="setReportPeriod('monthly')" id="rep-tab-monthly" class="rep-tab py-2.5 px-4 rounded-lg font-bold text-sm text-slate-600 hover:text-slate-900 transition">الجرد الشهري</button>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <div id="daily-date-picker-wrap" class="flex items-center gap-2 bg-slate-50 border border-slate-200 px-3 py-2 rounded-xl">
+                        <span class="text-xs font-bold text-slate-500">تاريخ اليوم:</span>
+                        <input type="date" id="report-date-input" onchange="renderInventoryReport()" class="bg-transparent font-bold text-sm text-slate-800 focus:outline-none">
+                    </div>
+
+                    <button onclick="shareReportWhatsApp()" class="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl font-bold text-sm shadow-sm transition">
+                        <i data-lucide="share-2" class="w-4 h-4"></i>
+                        <span>نسخ للواتساب</span>
+                    </button>
+
+                    <button onclick="saveReportAsImage()" class="flex items-center gap-2 bg-slate-800 hover:bg-slate-900 text-white px-4 py-2.5 rounded-xl font-bold text-sm shadow-sm transition">
+                        <i data-lucide="share" class="w-4 h-4"></i>
+                        <span>حفظ الصورة</span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="printable-report" class="space-y-5">
+                <div class="bg-gradient-to-l from-slate-900 to-slate-800 text-white rounded-2xl p-5 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <span class="text-xs font-bold text-amber-400">ملخص الحسابات التلقائي</span>
+                        <h2 id="report-dynamic-title" class="text-xl md:text-2xl font-black mt-1">الجرد ليوم الأحد</h2>
+                    </div>
+                    <div id="report-period-subtitle" class="text-sm text-slate-300 font-semibold bg-slate-700/60 px-4 py-2 rounded-xl self-start sm:self-center"></div>
+                </div>
+
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+                    <div class="bg-white rounded-2xl p-4 md:p-5 border border-slate-200 shadow-sm">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs md:text-sm font-bold text-slate-500">إجمالي المبيعات (الدخل)</span>
+                            <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                                <i data-lucide="wallet" class="w-5 h-5"></i>
+                            </div>
+                        </div>
+                        <p id="stat-total-sales" class="text-xl md:text-2xl font-black text-slate-900">0 د.ع</p>
+                    </div>
+
+                    <div class="bg-white rounded-2xl p-4 md:p-5 border border-slate-200 shadow-sm">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs md:text-sm font-bold text-slate-500">رأس المال (التكلفة الأصلية)</span>
+                            <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                                <i data-lucide="coins" class="w-5 h-5"></i>
+                            </div>
+                        </div>
+                        <p id="stat-total-cost" class="text-xl md:text-2xl font-black text-amber-600">0 د.ع</p>
+                    </div>
+
+                    <div class="bg-emerald-50/70 rounded-2xl p-4 md:p-5 border-2 border-emerald-500/30 shadow-sm">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs md:text-sm font-extrabold text-emerald-800">صافي الربح</span>
+                            <div class="w-9 h-9 rounded-xl bg-emerald-500 text-white flex items-center justify-center shadow-sm">
+                                <i data-lucide="trending-up" class="w-5 h-5"></i>
+                            </div>
+                        </div>
+                        <p id="stat-net-profit" class="text-xl md:text-2xl font-black text-emerald-600">0 د.ع</p>
+                    </div>
+
+                    <div class="bg-white rounded-2xl p-4 md:p-5 border border-slate-200 shadow-sm">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs md:text-sm font-bold text-slate-500">عدد القطع المباعة</span>
+                            <div class="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
+                                <i data-lucide="shopping-cart" class="w-5 h-5"></i>
+                            </div>
+                        </div>
+                        <p id="stat-total-items" class="text-xl md:text-2xl font-black text-slate-900">0 قطعة</p>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+                        <h3 class="font-extrabold text-base text-slate-800 flex items-center gap-2">
+                            <i data-lucide="table" class="w-5 h-5 text-amber-500"></i>
+                            <span>تفاصيل المنتجات المباعة في هذه الفترة</span>
+                        </h3>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-right border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-600 text-xs md:text-sm border-b border-slate-200">
+                                    <th class="py-3.5 px-4 font-extrabold">أسم المنتج</th>
+                                    <th class="py-3.5 px-3 font-extrabold text-center">الكمية</th>
+                                    <th class="py-3.5 px-4 font-extrabold">التكلفة الكلية</th>
+                                    <th class="py-3.5 px-4 font-extrabold">المبيعات الكلية</th>
+                                    <th class="py-3.5 px-4 font-extrabold text-emerald-700">صافي الربح</th>
+                                </tr>
+                            </thead>
+                            <tbody id="report-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+                        </table>
+                    </div>
+
+                    <div id="report-empty-state" class="hidden text-center py-12">
+                        <p class="text-slate-400 font-bold text-base">لا توجد مبيعات مسجلة في هذه الفترة حتى الآن.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 4. قسم إدارة المنتجات -->
+        <!-- ========================================== -->
+        <section id="tab-manage" class="hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="lg:col-span-5">
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm sticky top-20">
+                        <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                            <h2 id="form-title" class="font-black text-lg text-slate-800 flex items-center gap-2">
+                                <i data-lucide="plus-circle" class="w-5 h-5 text-amber-500"></i>
+                                <span>إضافة منتج جديد</span>
+                            </h2>
+                            <button type="button" id="cancel-edit-btn" onclick="resetProductForm()" class="hidden text-xs font-bold text-red-600 bg-red-50 px-3 py-1.5 rounded-lg hover:bg-red-100">
+                                إلغاء التعديل
+                            </button>
+                        </div>
+
+                        <form id="product-form" onsubmit="handleProductSubmit(event)" class="space-y-4">
+                            <input type="hidden" id="prod-id">
+
+                            <div>
+                                <label class="block text-xs font-extrabold text-slate-700 mb-1.5">اسم المنتج *</label>
+                                <input type="text" id="prod-name" required placeholder="مثال: معسل الفاخر تفاحتين 250 غم" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white">
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-extrabold text-slate-700 mb-1.5">الفئة *</label>
+                                <select id="prod-category" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white">
+                                    <option value="معسل">معسل</option>
+                                    <option value="فحم">فحم</option>
+                                    <option value="فيب">فيب</option>
+                                    <option value="ملحقات">ملحقات</option>
+                                    <option value="نركيلة">نركيلة</option>
+                                    <option value="ألعاب">ألعاب</option>
+                                </select>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-extrabold text-slate-700 mb-1.5">سعر الشراء (د.ع) *</label>
+                                    <input type="number" id="prod-cost" required min="0" step="250" oninput="calculateLiveProfit()" placeholder="10000" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-3 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-extrabold text-slate-700 mb-1.5">سعر البيع (د.ع) *</label>
+                                    <input type="number" id="prod-price" required min="0" step="250" oninput="calculateLiveProfit()" placeholder="15000" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-3 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white">
+                                </div>
+                            </div>
+
+                            <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-2.5 flex items-center justify-between">
+                                <span class="text-xs font-bold text-emerald-800">صافي ربح القطعة الواحدة:</span>
+                                <span id="live-profit-preview" class="font-black text-base text-emerald-600">0 د.ع</span>
+                            </div>
+
+                            <div class="space-y-2">
+                                <label class="block text-xs font-extrabold text-slate-700">مسار صورة المنتج داخل مجلد المشروع (اختياري - اتركه فارغاً لظهور الكارد بدون صورة)</label>
+                                <div class="flex items-center gap-3">
+                                    <div id="image-preview-box" class="w-20 h-20 aspect-square rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center overflow-hidden shrink-0 text-slate-400">
+                                        <i data-lucide="image" class="w-7 h-7"></i>
+                                    </div>
+                                    <div class="flex-1 space-y-1.5">
+                                        <input type="text" id="prod-image-url" oninput="previewImageUrl()" placeholder="مثال: images/product1.jpg (أو اتركه فارغاً)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white">
+                                        <p class="text-[10px] text-slate-500 font-semibold">ضع الصور داخل مجلد فرعي بجانب هذا الملف (مثل: <span class="font-bold text-slate-700">images/</span>).</p>
+                                        <button type="button" id="clear-img-btn" onclick="clearProductImage()" class="hidden text-xs text-red-500 font-bold hover:underline">مسح المسار</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <button type="submit" id="submit-prod-btn" class="w-full bg-amber-500 hover:bg-amber-600 active:scale-98 text-slate-900 font-black py-3.5 rounded-xl shadow-md transition flex items-center justify-center gap-2 text-base">
+                                <i data-lucide="save" class="w-5 h-5"></i>
+                                <span>حفظ المنتج</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-7 space-y-3">
+                    <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <h3 class="font-black text-base text-slate-800">قائمة المنتجات المتوفرة (<span id="manage-total-count">0</span>)</h3>
+                        <input type="text" id="manage-search" oninput="renderManageProducts()" placeholder="بحث في المنتجات..." class="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    </div>
+
+                    <div id="manage-products-list" class="space-y-2.5"></div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- نافذة إضافة يوم جديد (لليوم والأيام السابقة فقط) -->
+    <div id="add-day-modal" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="font-black text-lg text-slate-900 flex items-center gap-2">
+                    <i data-lucide="calendar-plus" class="w-5 h-5 text-amber-500"></i>
+                    <span>إضافة يوم جديد</span>
+                </h3>
+                <button onclick="closeAddNewDayModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="space-y-2">
+                <label class="block text-xs font-extrabold text-slate-700">اختر تاريخ اليوم أو يوماً سابقاً:</label>
+                <input type="date" id="new-day-date-input" onchange="validateNewDayDateInput()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                <p id="new-day-hint" class="text-[11px] text-slate-500 font-semibold">لا يمكن إضافة أيام مستقبلية؛ الإضافة مخصصة لليوم والأيام السابقة فقط.</p>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button onclick="closeAddNewDayModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">إلغاء</button>
+                <button onclick="confirmAddNewDay()" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-900 font-black text-xs shadow-sm">فتح وتسجيل اليوم</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة تفاصيل وإدارة مبيعات يوم محدد (لليوم والأيام السابقة فقط) -->
+    <div id="day-details-modal" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-xl rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50 gap-2">
+                <div>
+                    <h3 class="font-black text-lg text-slate-900">سجل مبيعات اليوم</h3>
+                    <p id="modal-day-date-title" class="text-xs text-amber-700 font-extrabold mt-0.5"></p>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button onclick="deleteActiveModalDay()" title="حذف هذا اليوم" class="px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 font-extrabold text-xs flex items-center gap-1 transition">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        <span>حذف اليوم</span>
+                    </button>
+                    <button onclick="closeDayDetailsModal()" class="w-9 h-9 rounded-full bg-slate-200 hover:bg-slate-300 flex items-center justify-center text-slate-700">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- إضافة مبيعات سريعة لهذا اليوم -->
+            <div class="p-3.5 bg-amber-50/70 border-b border-amber-200/70 space-y-2">
+                <span class="text-xs font-extrabold text-slate-800 block">إضافة مبيعات إلى هذا اليوم:</span>
+                <div class="flex items-center gap-2">
+                    <select id="day-modal-product-select" class="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        <option value="">اختر المنتج...</option>
+                    </select>
+                    <input type="number" id="day-modal-qty-input" value="1" min="1" max="500" class="w-16 bg-white border border-slate-200 rounded-xl px-2 py-2.5 text-center text-xs font-black text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500" title="الكمية">
+                    <button onclick="addSaleToSelectedDay()" class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white px-4 py-2.5 rounded-xl font-black text-xs shrink-0 flex items-center gap-1 shadow-sm transition">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>إضافة</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- قائمة المبيعات المسجلة في هذا اليوم -->
+            <div id="day-sales-list" class="p-4 overflow-y-auto space-y-2.5 flex-1"></div>
+
+            <div class="p-4 border-t border-slate-100 bg-slate-50 flex items-center justify-between gap-2">
+                <div>
+                    <span class="text-xs text-slate-500 font-bold block">المجموع الكلي لهذا اليوم:</span>
+                    <span id="modal-day-total" class="text-lg font-black text-emerald-600">0 د.ع</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="goToReportForSelectedDay()" class="bg-amber-100 hover:bg-amber-200 text-amber-900 px-3.5 py-2.5 rounded-xl font-extrabold text-xs transition">عرض في الجرد</button>
+                    <button onclick="closeDayDetailsModal()" class="bg-slate-900 text-white px-5 py-2.5 rounded-xl font-bold text-xs">إغلاق</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة معاينة الصورة احتياطياً -->
+    <div id="image-share-fallback-modal" class="hidden fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="font-black text-base text-slate-900">صورة التقرير جاهزة</h3>
+                <button onclick="closeImageFallbackModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-600 font-semibold leading-relaxed">اضغط مطولاً على الصورة لحفظها في الاستوديو، أو استخدم زر المشاركة أدناه:</p>
+            <div class="max-h-[55vh] overflow-y-auto rounded-2xl border border-slate-200 bg-slate-100 p-2">
+                <img id="fallback-report-img" src="" alt="صورة الجرد" class="w-full rounded-xl shadow-sm">
+            </div>
+            <div class="flex items-center justify-end gap-2">
+                <button onclick="closeImageFallbackModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">إغلاق</button>
+                <a id="fallback-download-link" download="تقرير_عالم_الدخان.png" class="px-4 py-2.5 rounded-xl bg-slate-900 text-white font-bold text-xs cursor-pointer">حفظ كملف</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة تأكيد الحذف -->
+    <div id="confirm-modal" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-sm rounded-2xl p-5 shadow-2xl space-y-4">
+            <div class="flex items-center gap-3 text-red-600">
+                <div class="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center shrink-0">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+                <h3 id="confirm-title" class="font-black text-base text-slate-900">تأكيد الحذف</h3>
+            </div>
+            <p id="confirm-message" class="text-sm text-slate-600 font-semibold leading-relaxed">هل أنت متأكد من هذا الإجراء؟</p>
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm">إلغاء</button>
+                <button id="confirm-action-btn" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-sm">نعم، متأكد</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast-container" class="fixed bottom-6 left-4 right-4 md:left-auto md:right-6 z-50 pointer-events-none flex flex-col gap-2 items-center md:items-end"></div>
+
+    <script>
+        const STORAGE_KEYS = {
+            PRODUCTS: 'dukhaniyat_products_v4',
+            SALES: 'dukhaniyat_sales_v3',
+            CUSTOM_DAYS: 'dukhaniyat_custom_days_v1',
+            SOUND: 'dukhaniyat_sound_v1'
+        };
+
+        const DEFAULT_PRODUCTS = [
+            {
+                id: 'p_default_1',
+                name: 'معسل الفاخر تفاحتين 250 غم',
+                category: 'معسل',
+                cost: 10000,
+                price: 15000,
+                image: 'images/moassel-double-apple.jpg'
+            },
+            {
+                id: 'p_default_2',
+                name: 'فحم جوز الهند مكعبات 1 كغم',
+                category: 'فحم',
+                cost: 6000,
+                price: 9000,
+                image: 'images/coconut-charcoal.jpg'
+            },
+            {
+                id: 'p_default_3',
+                name: 'سحبة فيب جاهزة نكهة نعناع',
+                category: 'فيب',
+                cost: 12000,
+                price: 18000,
+                image: null
+            }
+        ];
+
+        let products = [];
+        let sales = [];
+        let customDays = [];
+        let currentPOSCategory = 'الكل';
+        let currentReportPeriod = 'daily';
+        let soundEnabled = true;
+
+        // متغيرات سجل الأيام والتقويم
+        let daysViewMode = 'calendar'; // 'calendar' | 'list'
+        let calendarYear = new Date().getFullYear();
+        let calendarMonth = new Date().getMonth(); // 0 - 11
+        let activeModalDateStr = null;
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initApp();
+        });
+
+        const ARABIC_DAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+        const ARABIC_MONTHS = ['كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول'];
+
+        function getLocalDateStr(dateObj = new Date()) {
+            const year = dateObj.getFullYear();
+            const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const day = String(dateObj.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function isFutureDate(dateStr) {
+            return dateStr > getLocalDateStr();
+        }
+
+        function formatArabicDayMonth(dateStr) {
+            const [y, m, d] = dateStr.split('-').map(Number);
+            const dateObj = new Date(y, m - 1, d);
+            return `${ARABIC_DAYS[dateObj.getDay()]} ${m}/${d}`;
+        }
+
+        function formatFullArabicDate(dateStr) {
+            const [y, m, d] = dateStr.split('-').map(Number);
+            const dateObj = new Date(y, m - 1, d);
+            return `${ARABIC_DAYS[dateObj.getDay()]} ${d}/${m}/${y}`;
+        }
+
+        function formatIQD(amount) {
+            return Number(amount || 0).toLocaleString('en-US') + ' د.ع';
+        }
+
+        function playSaleSound() {
+            if (!soundEnabled) return;
+            try {
+                if (Tone.context.state !== 'running') Tone.start();
+                const synth = new Tone.Synth({
+                    oscillator: { type: 'sine' },
+                    envelope: { attack: 0.005, decay: 0.1, sustain: 0, release: 0.1 }
+                }).toDestination();
+                synth.triggerAttackRelease('C6', '32n');
+            } catch (e) {}
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            localStorage.setItem(STORAGE_KEYS.SOUND, JSON.stringify(soundEnabled));
+            updateSoundIcon();
+            showToast(soundEnabled ? 'تم تفعيل صوت النقر' : 'تم كتم الصوت');
+        }
+
+        function updateSoundIcon() {
+            const btn = document.getElementById('sound-toggle-btn');
+            btn.innerHTML = soundEnabled ? '<i data-lucide="volume-2" class="w-5 h-5"></i>' : '<i data-lucide="volume-x" class="w-5 h-5 text-slate-400"></i>';
+            lucide.createIcons();
+        }
+
+        function migrateCategoryName(cat) {
+            return cat === 'إكسسوارات' || cat === 'أكسسوارات' ? 'ملحقات' : cat;
+        }
+
+        function initApp() {
+            const savedProducts = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
+            if (savedProducts === null) {
+                const legacyProducts = localStorage.getItem('dukhaniyat_products_v3');
+                if (legacyProducts !== null) {
+                    products = JSON.parse(legacyProducts).map(p => ({ ...p, category: migrateCategoryName(p.category) }));
+                } else {
+                    products = DEFAULT_PRODUCTS.map(p => ({ ...p }));
+                }
+                saveProducts();
+            } else {
+                products = JSON.parse(savedProducts).map(p => ({ ...p, category: migrateCategoryName(p.category) }));
+            }
+
+            const savedSales = localStorage.getItem(STORAGE_KEYS.SALES);
+            sales = savedSales ? JSON.parse(savedSales) : [];
+
+            const savedCustomDays = localStorage.getItem(STORAGE_KEYS.CUSTOM_DAYS);
+            customDays = savedCustomDays ? JSON.parse(savedCustomDays) : [];
+
+            const savedSound = localStorage.getItem(STORAGE_KEYS.SOUND);
+            if (savedSound !== null) soundEnabled = JSON.parse(savedSound);
+            updateSoundIcon();
+
+            const todayStr = getLocalDateStr();
+            document.getElementById('header-date').textContent = formatFullArabicDate(todayStr);
+            document.getElementById('report-date-input').value = todayStr;
+            document.getElementById('new-day-date-input').max = todayStr;
+
+            renderPOSProducts();
+            updatePOSTodaySummary();
+            renderManageProducts();
+            lucide.createIcons();
+        }
+
+        function saveProducts() {
+            localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(products));
+        }
+
+        function saveSales() {
+            localStorage.setItem(STORAGE_KEYS.SALES, JSON.stringify(sales));
+            updatePOSTodaySummary();
+        }
+
+        function saveCustomDays() {
+            localStorage.setItem(STORAGE_KEYS.CUSTOM_DAYS, JSON.stringify(customDays));
+        }
+
+        // ==========================================
+        // القائمة الجانبية المنزلقة (Sidebar Drawer)
+        // ==========================================
+        function openSidebar() {
+            const backdrop = document.getElementById('sidebar-backdrop');
+            const sidebar = document.getElementById('app-sidebar');
+            backdrop.classList.remove('hidden');
+            requestAnimationFrame(() => {
+                backdrop.classList.remove('opacity-0');
+                backdrop.classList.add('opacity-100');
+                sidebar.classList.remove('translate-x-full');
+            });
+            lucide.createIcons();
+        }
+
+        function closeSidebar() {
+            const backdrop = document.getElementById('sidebar-backdrop');
+            const sidebar = document.getElementById('app-sidebar');
+            backdrop.classList.remove('opacity-100');
+            backdrop.classList.add('opacity-0');
+            sidebar.classList.add('translate-x-full');
+            setTimeout(() => {
+                backdrop.classList.add('hidden');
+            }, 300);
+        }
+
+        function switchTab(tabName) {
+            closeSidebar();
+            ['pos', 'days', 'inventory', 'manage'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.add('hidden');
+            });
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+            document.querySelectorAll('.sidebar-nav-btn').forEach(btn => {
+                btn.classList.remove('bg-amber-500', 'text-slate-900', 'shadow-md');
+                btn.classList.add('text-slate-300', 'hover:text-white', 'hover:bg-slate-800');
+            });
+            const activeSidebarBtn = document.getElementById(`nav-sidebar-${tabName}`);
+            if (activeSidebarBtn) {
+                activeSidebarBtn.classList.remove('text-slate-300', 'hover:text-white', 'hover:bg-slate-800');
+                activeSidebarBtn.classList.add('bg-amber-500', 'text-slate-900', 'shadow-md');
+            }
+
+            if (tabName === 'pos') {
+                renderPOSProducts();
+                updatePOSTodaySummary();
+            } else if (tabName === 'days') {
+                renderDaysSection();
+            } else if (tabName === 'inventory') {
+                renderInventoryReport();
+            } else if (tabName === 'manage') {
+                renderManageProducts();
+            }
+            lucide.createIcons();
+        }
+
+        // ==========================================
+        // قسم لوحة التحكم
+        // ==========================================
+        function setPOSCategory(category) {
+            currentPOSCategory = category;
+            document.querySelectorAll('.cat-btn').forEach(btn => {
+                if (btn.textContent.trim() === category) {
+                    btn.classList.remove('bg-slate-100', 'text-slate-600');
+                    btn.classList.add('bg-amber-500', 'text-slate-900', 'shadow-sm');
+                } else {
+                    btn.classList.remove('bg-amber-500', 'text-slate-900', 'shadow-sm');
+                    btn.classList.add('bg-slate-100', 'text-slate-600');
+                }
+            });
+            renderPOSProducts();
+        }
+
+        function renderPOSProducts() {
+            const grid = document.getElementById('pos-products-grid');
+            const emptyState = document.getElementById('pos-empty-state');
+            const searchQuery = document.getElementById('pos-search').value.trim().toLowerCase();
+
+            const filtered = products.filter(p => {
+                const pCat = migrateCategoryName(p.category);
+                const matchCat = currentPOSCategory === 'الكل' || pCat === currentPOSCategory;
+                const matchSearch = p.name.toLowerCase().includes(searchQuery);
+                return matchCat && matchSearch;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            grid.innerHTML = filtered.map(product => {
+                const pCat = migrateCategoryName(product.category);
+                const hasImage = Boolean(product.image && product.image.trim());
+                const visual = hasImage
+                    ? `<div class="w-full aspect-square rounded-xl mb-2.5 bg-slate-100 overflow-hidden"><img src="${product.image}" alt="${product.name}" class="w-full h-full object-cover" onerror="const spacer = document.createElement('div'); spacer.className='h-6'; this.parentElement.replaceWith(spacer);"></div>`
+                    : `<div class="h-6"></div>`;
+
+                return `
+                    <button onclick="recordSale('${product.id}')" class="product-card bg-white hover:border-amber-500 border-2 border-slate-200/80 rounded-2xl p-3 text-right shadow-sm hover:shadow-md transition-all flex flex-col justify-between group relative overflow-hidden">
+                        <span class="absolute top-2 left-2 z-10 bg-slate-900/80 backdrop-blur-sm text-white text-[10px] font-bold px-2 py-0.5 rounded-lg">${pCat}</span>
+                        <div class="w-full">
+                            ${visual}
+                            <h3 class="font-extrabold text-sm sm:text-base text-slate-800 leading-snug line-clamp-2 group-hover:text-amber-700 transition">${product.name}</h3>
+                        </div>
+                        <div class="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between w-full">
+                            <span class="font-black text-base sm:text-lg text-emerald-600">${formatIQD(product.price)}</span>
+                            <span class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 group-hover:bg-amber-500 group-hover:text-slate-900 flex items-center justify-center transition">
+                                <i data-lucide="plus" class="w-5 h-5"></i>
+                            </span>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function recordSale(productId, targetDateStr = null) {
+            const product = products.find(p => p.id === productId);
+            if (!product) return;
+
+            const dateStr = targetDateStr || getLocalDateStr();
+            if (isFutureDate(dateStr)) {
+                showToast('لا يمكن تسجيل مبيعات ليوم قادم');
+                return;
+            }
+
+            const saleRecord = {
+                id: 's_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
+                productId: product.id,
+                name: product.name,
+                cost: Number(product.cost),
+                price: Number(product.price),
+                timestamp: Date.now(),
+                dateStr: dateStr
+            };
+
+            sales.push(saleRecord);
+            saveSales();
+            playSaleSound();
+            if (!targetDateStr) {
+                showToast(`تم بيع: ${product.name} (${formatIQD(product.price)})`, saleRecord.id);
+            }
+        }
+
+        function undoSale(saleId, toastElement) {
+            const index = sales.findIndex(s => s.id === saleId);
+            if (index !== -1) {
+                sales.splice(index, 1);
+                saveSales();
+                if (toastElement) toastElement.remove();
+                showToast('تم التراجع وإلغاء البيع بنجاح');
+                if (!document.getElementById('day-details-modal').classList.contains('hidden') && activeModalDateStr) {
+                    renderDayDetailsModalList();
+                }
+                if (!document.getElementById('tab-days').classList.contains('hidden')) {
+                    renderDaysSection();
+                }
+            }
+        }
+
+        function updatePOSTodaySummary() {
+            const todayStr = getLocalDateStr();
+            const todaySales = sales.filter(s => s.dateStr === todayStr);
+            const totalAmount = todaySales.reduce((sum, item) => sum + item.price, 0);
+
+            document.getElementById('pos-today-total').textContent = formatIQD(totalAmount);
+            document.getElementById('pos-today-count').textContent = todaySales.length + ' قطعة';
+        }
+
+        // ==========================================
+        // قسم سجل الأيام والتقويم
+        // ==========================================
+        function setDaysViewMode(mode) {
+            daysViewMode = mode;
+            const calBtn = document.getElementById('days-view-calendar');
+            const listBtn = document.getElementById('days-view-list');
+            const calContainer = document.getElementById('days-calendar-container');
+            const listContainer = document.getElementById('days-list-container');
+
+            if (mode === 'calendar') {
+                calBtn.classList.add('bg-white', 'text-slate-900', 'shadow');
+                calBtn.classList.remove('text-slate-600');
+                listBtn.classList.remove('bg-white', 'text-slate-900', 'shadow');
+                listBtn.classList.add('text-slate-600');
+                calContainer.classList.remove('hidden');
+                listContainer.classList.add('hidden');
+            } else {
+                listBtn.classList.add('bg-white', 'text-slate-900', 'shadow');
+                listBtn.classList.remove('text-slate-600');
+                calBtn.classList.remove('bg-white', 'text-slate-900', 'shadow');
+                calBtn.classList.add('text-slate-600');
+                listContainer.classList.remove('hidden');
+                calContainer.classList.add('hidden');
+            }
+            renderDaysSection();
+            lucide.createIcons();
+        }
+
+        function changeCalendarMonth(delta) {
+            calendarMonth += delta;
+            if (calendarMonth < 0) {
+                calendarMonth = 11;
+                calendarYear -= 1;
+            } else if (calendarMonth > 11) {
+                calendarMonth = 0;
+                calendarYear += 1;
+            }
+            renderCalendarView();
+        }
+
+        function resetCalendarToToday() {
+            const now = new Date();
+            calendarYear = now.getFullYear();
+            calendarMonth = now.getMonth();
+            renderCalendarView();
+        }
+
+        function renderDaysSection() {
+            if (daysViewMode === 'calendar') {
+                renderCalendarView();
+            } else {
+                renderDaysListView();
+            }
+        }
+
+        function getDayStatsMap() {
+            const map = {};
+            const todayStr = getLocalDateStr();
+            customDays.forEach(dStr => {
+                if (dStr <= todayStr && !map[dStr]) {
+                    map[dStr] = { totalSales: 0, totalCost: 0, count: 0, isCustom: true };
+                }
+            });
+            sales.forEach(s => {
+                if (!map[s.dateStr]) map[s.dateStr] = { totalSales: 0, totalCost: 0, count: 0, isCustom: false };
+                map[s.dateStr].totalSales += Number(s.price) || 0;
+                map[s.dateStr].totalCost += Number(s.cost) || 0;
+                map[s.dateStr].count += 1;
+            });
+            return map;
+        }
+
+        function renderCalendarView() {
+            document.getElementById('calendar-month-title').textContent = `${ARABIC_MONTHS[calendarMonth]} ${calendarYear}`;
+            const grid = document.getElementById('calendar-days-grid');
+            const statsMap = getDayStatsMap();
+            const todayStr = getLocalDateStr();
+
+            const firstDayOfMonth = new Date(calendarYear, calendarMonth, 1).getDay(); // 0 = الأحد
+            const daysInMonth = new Date(calendarYear, calendarMonth + 1, 0).getDate();
+
+            let cellsHtml = '';
+            for (let i = 0; i < firstDayOfMonth; i++) {
+                cellsHtml += `<div class="h-20 md:h-24 rounded-xl bg-slate-50/60 border border-slate-100"></div>`;
+            }
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateStr = `${calendarYear}-${String(calendarMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const info = statsMap[dateStr];
+                const isToday = dateStr === todayStr;
+                const isFuture = dateStr > todayStr;
+
+                if (isFuture) {
+                    cellsHtml += `
+                        <div onclick="showToast('لا يمكن إضافة مبيعات للأيام القادمة')" title="يوم قادم - غير متاح للإضافة" class="h-20 md:h-24 rounded-xl p-1.5 md:p-2 border border-slate-100 bg-slate-100/60 text-slate-400 flex flex-col justify-between text-right cursor-not-allowed select-none">
+                            <div class="flex items-center justify-between w-full">
+                                <span class="text-xs md:text-sm font-bold text-slate-400">${day}</span>
+                                <i data-lucide="lock" class="w-3 h-3 text-slate-300"></i>
+                            </div>
+                            <span class="text-[9px] font-semibold text-slate-400 truncate">قادم</span>
+                        </div>
+                    `;
+                    continue;
+                }
+
+                let cardStyle = 'bg-white hover:bg-amber-50/60 border-slate-200';
+                let badgeHtml = '';
+
+                if (info && info.count > 0) {
+                    cardStyle = 'bg-emerald-50/70 hover:bg-emerald-100/70 border-emerald-300';
+                    badgeHtml = `
+                        <div class="mt-auto w-full text-right">
+                            <span class="block text-[10px] md:text-xs font-black text-emerald-700 truncate">${Number(info.totalSales).toLocaleString('en-US')}</span>
+                            <span class="block text-[9px] font-bold text-emerald-600">${info.count} قطعة</span>
+                        </div>
+                    `;
+                } else if (info && info.isCustom) {
+                    cardStyle = 'bg-amber-50/70 hover:bg-amber-100/70 border-amber-300';
+                    badgeHtml = `
+                        <div class="mt-auto w-full text-right">
+                            <span class="block text-[9px] md:text-[10px] font-bold text-amber-700 truncate">يوم مضاف</span>
+                        </div>
+                    `;
+                }
+
+                const todayRing = isToday ? 'ring-2 ring-slate-900' : '';
+
+                cellsHtml += `
+                    <button onclick="openDayDetailsModal('${dateStr}')" class="h-20 md:h-24 rounded-xl p-1.5 md:p-2 border ${cardStyle} ${todayRing} flex flex-col justify-between text-right transition active:scale-95">
+                        <div class="flex items-center justify-between w-full">
+                            <span class="text-xs md:text-sm font-black ${isToday ? 'bg-slate-900 text-white px-1.5 py-0.5 rounded-md' : 'text-slate-800'}">${day}</span>
+                            ${info && info.count > 0 ? '<span class="w-2 h-2 rounded-full bg-emerald-500"></span>' : ''}
+                        </div>
+                        ${badgeHtml}
+                    </button>
+                `;
+            }
+
+            grid.innerHTML = cellsHtml;
+            lucide.createIcons();
+        }
+
+        function renderDaysListView() {
+            const listContainer = document.getElementById('days-list-items');
+            const emptyState = document.getElementById('days-list-empty');
+            const statsMap = getDayStatsMap();
+            const sortedDates = Object.keys(statsMap).sort((a, b) => b.localeCompare(a));
+
+            if (sortedDates.length === 0) {
+                listContainer.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            listContainer.innerHTML = sortedDates.map(dateStr => {
+                const info = statsMap[dateStr];
+                const profit = info.totalSales - info.totalCost;
+                const isToday = dateStr === getLocalDateStr();
+
+                return `
+                    <div class="bg-white hover:border-amber-500 border border-slate-200 rounded-2xl p-4 shadow-sm transition flex flex-col justify-between gap-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <div onclick="openDayDetailsModal('${dateStr}')" class="cursor-pointer flex-1 min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <h4 class="font-black text-base text-slate-900">${formatFullArabicDate(dateStr)}</h4>
+                                    ${isToday ? '<span class="text-[10px] font-black bg-amber-400 text-slate-900 px-2 py-0.5 rounded-md">اليوم</span>' : ''}
+                                </div>
+                                <span class="text-xs text-slate-500 font-semibold">القطع المباعة: ${info.count} قطعة</span>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button onclick="confirmDeleteDay('${dateStr}')" title="حذف اليوم" class="w-9 h-9 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 flex items-center justify-center transition">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                                <button onclick="openDayDetailsModal('${dateStr}')" title="فتح اليوم" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition">
+                                    <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div onclick="openDayDetailsModal('${dateStr}')" class="cursor-pointer grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 text-xs">
+                            <div class="bg-slate-50 rounded-xl p-2">
+                                <span class="text-slate-500 font-bold block">المبيعات</span>
+                                <span class="font-black text-slate-900 text-sm">${formatIQD(info.totalSales)}</span>
+                            </div>
+                            <div class="bg-emerald-50 rounded-xl p-2">
+                                <span class="text-emerald-700 font-bold block">صافي الربح</span>
+                                <span class="font-black text-emerald-600 text-sm">${formatIQD(profit)}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function openAddNewDayModal() {
+            const todayStr = getLocalDateStr();
+            const input = document.getElementById('new-day-date-input');
+            input.max = todayStr;
+            input.value = todayStr;
+            document.getElementById('new-day-hint').textContent = 'لا يمكن إضافة أيام مستقبلية؛ الإضافة مخصصة لليوم والأيام السابقة فقط.';
+            document.getElementById('new-day-hint').className = 'text-[11px] text-slate-500 font-semibold';
+            document.getElementById('add-day-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function validateNewDayDateInput() {
+            const input = document.getElementById('new-day-date-input');
+            const hint = document.getElementById('new-day-hint');
+            if (isFutureDate(input.value)) {
+                input.value = getLocalDateStr();
+                hint.textContent = 'تم ضبط التاريخ على اليوم لأن الأيام القادمة غير متاحة للإضافة.';
+                hint.className = 'text-[11px] text-red-600 font-bold';
+            }
+        }
+
+        function closeAddNewDayModal() {
+            document.getElementById('add-day-modal').classList.add('hidden');
+        }
+
+        function confirmAddNewDay() {
+            const dateStr = document.getElementById('new-day-date-input').value;
+            if (!dateStr) {
+                showToast('يرجى اختيار التاريخ أولاً');
+                return;
+            }
+            if (isFutureDate(dateStr)) {
+                showToast('لا يمكن إضافة يوم قادم؛ اختر اليوم أو يوماً سابقاً فقط');
+                return;
+            }
+            if (!customDays.includes(dateStr)) {
+                customDays.push(dateStr);
+                saveCustomDays();
+            }
+            const [y, m] = dateStr.split('-').map(Number);
+            calendarYear = y;
+            calendarMonth = m - 1;
+
+            closeAddNewDayModal();
+            renderDaysSection();
+            openDayDetailsModal(dateStr);
+        }
+
+        function confirmDeleteDay(dateStr) {
+            const daySalesCount = sales.filter(s => s.dateStr === dateStr).length;
+            const extraText = daySalesCount > 0 ? ` وسيتم حذف مبيعاته المسجلة (${daySalesCount} قطعة).` : '.';
+            openConfirmModal(
+                'حذف اليوم من السجل',
+                `هل أنت متأكد من حذف يوم (${formatFullArabicDate(dateStr)})${extraText}`,
+                () => {
+                    customDays = customDays.filter(d => d !== dateStr);
+                    sales = sales.filter(s => s.dateStr !== dateStr);
+                    saveCustomDays();
+                    saveSales();
+                    if (activeModalDateStr === dateStr) {
+                        document.getElementById('day-details-modal').classList.add('hidden');
+                        activeModalDateStr = null;
+                    }
+                    if (!document.getElementById('tab-days').classList.contains('hidden')) {
+                        renderDaysSection();
+                    }
+                    if (!document.getElementById('tab-inventory').classList.contains('hidden')) {
+                        renderInventoryReport();
+                    }
+                    showToast('تم حذف اليوم بنجاح');
+                }
+            );
+        }
+
+        function deleteActiveModalDay() {
+            if (!activeModalDateStr) return;
+            confirmDeleteDay(activeModalDateStr);
+        }
+
+        function openDayDetailsModal(dateStr) {
+            if (isFutureDate(dateStr)) {
+                showToast('لا يمكن فتح أو إضافة مبيعات للأيام القادمة');
+                return;
+            }
+            activeModalDateStr = dateStr;
+            if (!customDays.includes(dateStr)) {
+                customDays.push(dateStr);
+                saveCustomDays();
+            }
+
+            document.getElementById('modal-day-date-title').textContent = formatFullArabicDate(dateStr);
+
+            const prodSelect = document.getElementById('day-modal-product-select');
+            if (products.length === 0) {
+                prodSelect.innerHTML = `<option value="">لا توجد منتجات مضافة (أضف منتجات أولاً)</option>`;
+            } else {
+                prodSelect.innerHTML = `<option value="">اختر المنتج لإضافته...</option>` +
+                    products.map(p => `<option value="${p.id}">${p.name} - (${formatIQD(p.price)})</option>`).join('');
+            }
+            document.getElementById('day-modal-qty-input').value = 1;
+
+            renderDayDetailsModalList();
+            document.getElementById('day-details-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeDayDetailsModal() {
+            document.getElementById('day-details-modal').classList.add('hidden');
+            activeModalDateStr = null;
+            if (!document.getElementById('tab-days').classList.contains('hidden')) {
+                renderDaysSection();
+            }
+            if (!document.getElementById('tab-inventory').classList.contains('hidden')) {
+                renderInventoryReport();
+            }
+        }
+
+        function addSaleToSelectedDay() {
+            if (!activeModalDateStr) return;
+            if (isFutureDate(activeModalDateStr)) {
+                showToast('لا يمكن إضافة مبيعات للأيام القادمة');
+                return;
+            }
+            const prodId = document.getElementById('day-modal-product-select').value;
+            const qty = Math.max(1, parseInt(document.getElementById('day-modal-qty-input').value, 10) || 1);
+
+            if (!prodId) {
+                showToast('يرجى اختيار منتج أولاً');
+                return;
+            }
+
+            const product = products.find(p => p.id === prodId);
+            if (!product) return;
+
+            for (let i = 0; i < qty; i++) {
+                sales.push({
+                    id: 's_' + Date.now() + '_' + i + '_' + Math.random().toString(36).substr(2, 4),
+                    productId: product.id,
+                    name: product.name,
+                    cost: Number(product.cost),
+                    price: Number(product.price),
+                    timestamp: Date.now(),
+                    dateStr: activeModalDateStr
+                });
+            }
+
+            saveSales();
+            playSaleSound();
+            showToast(`تمت إضافة ${qty} × ${product.name}`);
+            document.getElementById('day-modal-qty-input').value = 1;
+            renderDayDetailsModalList();
+            if (!document.getElementById('tab-days').classList.contains('hidden')) {
+                renderDaysSection();
+            }
+        }
+
+        function renderDayDetailsModalList() {
+            if (!activeModalDateStr) return;
+            const daySales = sales.filter(s => s.dateStr === activeModalDateStr);
+            const listEl = document.getElementById('day-sales-list');
+            const totalEl = document.getElementById('modal-day-total');
+
+            const totalAmount = daySales.reduce((sum, s) => sum + s.price, 0);
+            totalEl.textContent = formatIQD(totalAmount);
+
+            if (daySales.length === 0) {
+                listEl.innerHTML = `<div class="text-center py-8 text-slate-400 font-bold text-sm">لا توجد مبيعات مسجلة في هذا اليوم. اختر منتجاً من الأعلى لإضافته.</div>`;
+                return;
+            }
+
+            const grouped = {};
+            daySales.forEach(s => {
+                const key = s.productId + '_' + s.name + '_' + s.price;
+                if (!grouped[key]) {
+                    grouped[key] = { productId: s.productId, name: s.name, price: s.price, cost: s.cost, count: 0 };
+                }
+                grouped[key].count += 1;
+            });
+
+            listEl.innerHTML = Object.values(grouped).map(item => `
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 flex items-center justify-between gap-2">
+                    <div class="flex-1 min-w-0">
+                        <h4 class="font-extrabold text-sm text-slate-800 truncate">${item.name}</h4>
+                        <span class="text-xs text-slate-500 font-bold">سعر القطعة: ${formatIQD(item.price)} | المجموع: ${formatIQD(item.price * item.count)}</span>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button onclick="decreaseDayProduct('${item.productId}', '${item.name.replace(/'/g, "\\'")}', ${item.price})" class="w-8 h-8 rounded-xl bg-red-100 text-red-600 hover:bg-red-200 flex items-center justify-center font-black">
+                            <i data-lucide="minus" class="w-4 h-4"></i>
+                        </button>
+                        <span class="w-8 text-center font-black text-base text-slate-900">${item.count}</span>
+                        <button onclick="increaseDayProduct('${item.productId}', '${item.name.replace(/'/g, "\\'")}', ${item.cost}, ${item.price})" class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 hover:bg-emerald-200 flex items-center justify-center font-black">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function increaseDayProduct(productId, name, cost, price) {
+            if (!activeModalDateStr || isFutureDate(activeModalDateStr)) return;
+            sales.push({
+                id: 's_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
+                productId,
+                name,
+                cost: Number(cost),
+                price: Number(price),
+                timestamp: Date.now(),
+                dateStr: activeModalDateStr
+            });
+            saveSales();
+            playSaleSound();
+            renderDayDetailsModalList();
+        }
+
+        function decreaseDayProduct(productId, name, price) {
+            if (!activeModalDateStr) return;
+            for (let i = sales.length - 1; i >= 0; i--) {
+                if (sales[i].dateStr === activeModalDateStr && sales[i].productId === productId && sales[i].name === name && Number(sales[i].price) === Number(price)) {
+                    sales.splice(i, 1);
+                    saveSales();
+                    renderDayDetailsModalList();
+                    break;
+                }
+            }
+        }
+
+        function goToReportForSelectedDay() {
+            const targetDate = activeModalDateStr;
+            closeDayDetailsModal();
+            switchTab('inventory');
+            setReportPeriod('daily');
+            if (targetDate) {
+                document.getElementById('report-date-input').value = targetDate;
+                renderInventoryReport();
+            }
+        }
+
+        // ==========================================
+        // قسم الجرد والتقارير
+        // ==========================================
+        function setReportPeriod(period) {
+            currentReportPeriod = period;
+            document.querySelectorAll('.rep-tab').forEach(btn => {
+                btn.classList.remove('bg-white', 'text-slate-900', 'shadow');
+                btn.classList.add('text-slate-600');
+            });
+            const activeTab = document.getElementById(`rep-tab-${period}`);
+            activeTab.classList.remove('text-slate-600');
+            activeTab.classList.add('bg-white', 'text-slate-900', 'shadow');
+
+            const datePickerWrap = document.getElementById('daily-date-picker-wrap');
+            if (period === 'daily') datePickerWrap.classList.remove('hidden');
+            else datePickerWrap.classList.add('hidden');
+
+            renderInventoryReport();
+        }
+
+        function renderInventoryReport() {
+            const selectedDateStr = document.getElementById('report-date-input').value || getLocalDateStr();
+            const titleEl = document.getElementById('report-dynamic-title');
+            const subtitleEl = document.getElementById('report-period-subtitle');
+            let filteredSales = [];
+
+            if (currentReportPeriod === 'daily') {
+                titleEl.textContent = `الجرد ليوم ${formatArabicDayMonth(selectedDateStr)}`;
+                subtitleEl.textContent = formatFullArabicDate(selectedDateStr);
+                filteredSales = sales.filter(s => s.dateStr === selectedDateStr);
+            } else if (currentReportPeriod === 'weekly') {
+                const end = new Date();
+                const start = new Date();
+                start.setDate(end.getDate() - 6);
+                const startStr = getLocalDateStr(start);
+                const endStr = getLocalDateStr(end);
+                titleEl.textContent = 'الجرد الأسبوعي (آخر 7 أيام)';
+                subtitleEl.textContent = `من ${formatArabicDayMonth(startStr)} إلى ${formatArabicDayMonth(endStr)}`;
+                filteredSales = sales.filter(s => s.dateStr >= startStr && s.dateStr <= endStr);
+            } else if (currentReportPeriod === 'monthly') {
+                const now = new Date();
+                const yearMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+                titleEl.textContent = `الجرد الشهري - شهر ${ARABIC_MONTHS[now.getMonth()]}`;
+                subtitleEl.textContent = `${now.getMonth() + 1} / ${now.getFullYear()}`;
+                filteredSales = sales.filter(s => s.dateStr.startsWith(yearMonth));
+            }
+
+            let totalSales = 0;
+            let totalCost = 0;
+            const totalItems = filteredSales.length;
+            const productSummary = {};
+
+            filteredSales.forEach(s => {
+                totalSales += s.price;
+                totalCost += s.cost;
+                if (!productSummary[s.name]) {
+                    productSummary[s.name] = { name: s.name, qty: 0, costTotal: 0, salesTotal: 0, profitTotal: 0 };
+                }
+                productSummary[s.name].qty += 1;
+                productSummary[s.name].costTotal += s.cost;
+                productSummary[s.name].salesTotal += s.price;
+                productSummary[s.name].profitTotal += (s.price - s.cost);
+            });
+
+            const netProfit = totalSales - totalCost;
+
+            document.getElementById('stat-total-sales').textContent = formatIQD(totalSales);
+            document.getElementById('stat-total-cost').textContent = formatIQD(totalCost);
+            document.getElementById('stat-net-profit').textContent = formatIQD(netProfit);
+            document.getElementById('stat-total-items').textContent = `${totalItems} قطعة`;
+
+            const tbody = document.getElementById('report-table-body');
+            const emptyState = document.getElementById('report-empty-state');
+            const summaryList = Object.values(productSummary).sort((a, b) => b.qty - a.qty);
+
+            if (summaryList.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+                tbody.innerHTML = summaryList.map(row => `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-3.5 px-4 font-bold text-slate-800">${row.name}</td>
+                        <td class="py-3.5 px-3 text-center"><span class="bg-slate-100 text-slate-800 font-black px-2.5 py-1 rounded-lg text-xs">${row.qty}</span></td>
+                        <td class="py-3.5 px-4 font-semibold text-slate-600">${formatIQD(row.costTotal)}</td>
+                        <td class="py-3.5 px-4 font-bold text-slate-900">${formatIQD(row.salesTotal)}</td>
+                        <td class="py-3.5 px-4 font-black text-emerald-600">${formatIQD(row.profitTotal)}</td>
+                    </tr>
+                `).join('');
+            }
+        }
+
+        function shareReportWhatsApp() {
+            const title = document.getElementById('report-dynamic-title').textContent;
+            const totalSales = document.getElementById('stat-total-sales').textContent;
+            const totalCost = document.getElementById('stat-total-cost').textContent;
+            const netProfit = document.getElementById('stat-net-profit').textContent;
+            const totalItems = document.getElementById('stat-total-items').textContent;
+
+            let text = `*${title}*\n------------------------\n`;
+            text += `إجمالي المبيعات: ${totalSales}\n`;
+            text += `رأس المال (التكلفة): ${totalCost}\n`;
+            text += `*صافي الربح: ${netProfit}*\n`;
+            text += `عدد القطع المباعة: ${totalItems}\n------------------------\n`;
+
+            const rows = document.querySelectorAll('#report-table-body tr');
+            if (rows.length > 0) {
+                text += `*التفاصيل:*\n`;
+                rows.forEach(tr => {
+                    const cols = tr.querySelectorAll('td');
+                    text += `• ${cols[0].textContent} (العدد: ${cols[1].textContent.trim()}) = ${cols[3].textContent}\n`;
+                });
+            }
+
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+            showToast('تم نسخ تقرير الجرد للواتساب!');
+        }
+
+        async function saveReportAsImage() {
+            const reportArea = document.getElementById('printable-report');
+            if (!reportArea) return;
+            showToast('جاري تجهيز الصورة للمشاركة...');
+
+            try {
+                const canvas = await html2canvas(reportArea, { scale: 2, backgroundColor: '#f1f5f9', useCORS: true });
+                const dateStr = document.getElementById('report-date-input').value || getLocalDateStr();
+                const fileName = `جرد_عالم_الدخان_${dateStr}.png`;
+
+                const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+                if (!blob) throw new Error('فشل إنشاء الصورة');
+
+                const file = new File([blob], fileName, { type: 'image/png' });
+
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    await navigator.share({
+                        files: [file],
+                        title: 'تقرير جرد عالم الدخان',
+                        text: document.getElementById('report-dynamic-title').textContent
+                    });
+                } else {
+                    openImageFallbackModal(canvas.toDataURL('image/png'), fileName);
+                }
+            } catch (err) {
+                if (err && err.name === 'AbortError') return;
+                try {
+                    const canvas = await html2canvas(reportArea, { scale: 2, backgroundColor: '#f1f5f9', useCORS: true });
+                    const dateStr = document.getElementById('report-date-input').value || getLocalDateStr();
+                    openImageFallbackModal(canvas.toDataURL('image/png'), `جرد_عالم_الدخان_${dateStr}.png`);
+                } catch (e) {
+                    showToast('حدث خطأ أثناء تجهيز الصورة');
+                }
+            }
+        }
+
+        function openImageFallbackModal(dataUrl, fileName) {
+            const imgEl = document.getElementById('fallback-report-img');
+            const linkEl = document.getElementById('fallback-download-link');
+            imgEl.src = dataUrl;
+            linkEl.href = dataUrl;
+            linkEl.download = fileName;
+            document.getElementById('image-share-fallback-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeImageFallbackModal() {
+            document.getElementById('image-share-fallback-modal').classList.add('hidden');
+        }
+
+        // ==========================================
+        // قسم إدارة المنتجات
+        // ==========================================
+        function calculateLiveProfit() {
+            const cost = Number(document.getElementById('prod-cost').value) || 0;
+            const price = Number(document.getElementById('prod-price').value) || 0;
+            const profit = price - cost;
+            const previewEl = document.getElementById('live-profit-preview');
+            previewEl.textContent = formatIQD(profit);
+            previewEl.className = profit < 0 ? 'font-black text-base text-red-600' : 'font-black text-base text-emerald-600';
+        }
+
+        function previewImageUrl() {
+            const url = document.getElementById('prod-image-url').value.trim();
+            const previewBox = document.getElementById('image-preview-box');
+            const clearBtn = document.getElementById('clear-img-btn');
+
+            if (url) {
+                previewBox.innerHTML = `<img src="${url}" class="w-full h-full object-cover" onerror="this.onerror=null; this.parentElement.innerHTML='<i data-lucide=\\'image-off\\' class=\\'w-7 h-7 text-red-400\\'></i>'; lucide.createIcons();">`;
+                clearBtn.classList.remove('hidden');
+            } else {
+                previewBox.innerHTML = `<i data-lucide="image" class="w-7 h-7"></i>`;
+                clearBtn.classList.add('hidden');
+                lucide.createIcons();
+            }
+        }
+
+        function clearProductImage() {
+            document.getElementById('prod-image-url').value = '';
+            document.getElementById('clear-img-btn').classList.add('hidden');
+            document.getElementById('image-preview-box').innerHTML = `<i data-lucide="image" class="w-7 h-7"></i>`;
+            lucide.createIcons();
+        }
+
+        function handleProductSubmit(event) {
+            event.preventDefault();
+            const id = document.getElementById('prod-id').value;
+            const name = document.getElementById('prod-name').value.trim();
+            const category = migrateCategoryName(document.getElementById('prod-category').value);
+            const cost = Number(document.getElementById('prod-cost').value);
+            const price = Number(document.getElementById('prod-price').value);
+            const imageUrl = document.getElementById('prod-image-url').value.trim() || null;
+            if (!name) return;
+
+            if (id) {
+                const index = products.findIndex(p => p.id === id);
+                if (index !== -1) {
+                    products[index] = { ...products[index], name, category, cost, price, image: imageUrl };
+                    showToast('تم تحديث بيانات المنتج');
+                }
+            } else {
+                const newProduct = { id: 'p_' + Date.now(), name, category, cost, price, image: imageUrl };
+                products.unshift(newProduct);
+                showToast('تمت إضافة المنتج بنجاح');
+            }
+
+            saveProducts();
+            resetProductForm();
+            renderManageProducts();
+            renderPOSProducts();
+        }
+
+        function editProduct(id) {
+            const product = products.find(p => p.id === id);
+            if (!product) return;
+            document.getElementById('prod-id').value = product.id;
+            document.getElementById('prod-name').value = product.name;
+            document.getElementById('prod-category').value = migrateCategoryName(product.category);
+            document.getElementById('prod-cost').value = product.cost;
+            document.getElementById('prod-price').value = product.price;
+            document.getElementById('prod-image-url').value = product.image || '';
+
+            previewImageUrl();
+            calculateLiveProfit();
+            document.getElementById('form-title').innerHTML = `<i data-lucide="edit-3" class="w-5 h-5 text-amber-500"></i><span>تعديل المنتج</span>`;
+            document.getElementById('submit-prod-btn').innerHTML = `<i data-lucide="check-circle" class="w-5 h-5"></i><span>حفظ التعديلات</span>`;
+            document.getElementById('cancel-edit-btn').classList.remove('hidden');
+            lucide.createIcons();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetProductForm() {
+            document.getElementById('product-form').reset();
+            document.getElementById('prod-id').value = '';
+            clearProductImage();
+            document.getElementById('live-profit-preview').textContent = '0 د.ع';
+            document.getElementById('form-title').innerHTML = `<i data-lucide="plus-circle" class="w-5 h-5 text-amber-500"></i><span>إضافة منتج جديد</span>`;
+            document.getElementById('submit-prod-btn').innerHTML = `<i data-lucide="save" class="w-5 h-5"></i><span>حفظ المنتج</span>`;
+            document.getElementById('cancel-edit-btn').classList.add('hidden');
+            lucide.createIcons();
+        }
+
+        function confirmDeleteProduct(id) {
+            const product = products.find(p => p.id === id);
+            if (!product) return;
+            openConfirmModal('حذف المنتج', `هل أنت متأكد من حذف "${product.name}"؟`, () => {
+                products = products.filter(p => p.id !== id);
+                saveProducts();
+                renderManageProducts();
+                renderPOSProducts();
+                showToast('تم حذف المنتج بنجاح');
+            });
+        }
+
+        function renderManageProducts() {
+            const listEl = document.getElementById('manage-products-list');
+            const search = document.getElementById('manage-search').value.trim().toLowerCase();
+            const filtered = products.filter(p => {
+                const pCat = migrateCategoryName(p.category);
+                return p.name.toLowerCase().includes(search) || pCat.includes(search);
+            });
+            document.getElementById('manage-total-count').textContent = products.length;
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center text-slate-400 font-bold border border-slate-200">لا توجد منتجات مضافة حتى الآن.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = filtered.map(p => {
+                const pCat = migrateCategoryName(p.category);
+                const profit = p.price - p.cost;
+                const hasImage = Boolean(p.image && p.image.trim());
+                const thumb = hasImage
+                    ? `<div class="w-16 h-16 aspect-square rounded-xl overflow-hidden shrink-0 bg-slate-100"><img src="${p.image}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.parentElement.innerHTML='<div class=\\'w-full h-full flex items-center justify-center text-slate-400\\'><i data-lucide=\\'image-off\\' class=\\'w-6 h-6\\'></i></div>'; lucide.createIcons();"></div>`
+                    : `<div class="w-16 h-16 aspect-square rounded-xl bg-slate-100 flex items-center justify-center text-slate-400 shrink-0"><span class="text-[10px] font-bold">بلا صورة</span></div>`;
+
+                return `
+                    <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm flex items-center justify-between gap-3 hover:border-slate-300 transition">
+                        <div class="flex items-center gap-3 min-w-0">
+                            ${thumb}
+                            <div class="min-w-0">
+                                <span class="text-[11px] font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-md">${pCat}</span>
+                                <h4 class="font-extrabold text-sm sm:text-base text-slate-800 truncate mt-0.5">${p.name}</h4>
+                                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs mt-1">
+                                    <span class="text-slate-500 font-semibold">الشراء: <b class="text-slate-700">${formatIQD(p.cost)}</b></span>
+                                    <span class="text-slate-500 font-semibold">البيع: <b class="text-blue-600">${formatIQD(p.price)}</b></span>
+                                    <span class="text-emerald-600 font-extrabold">الربح: ${formatIQD(profit)}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button onclick="editProduct('${p.id}')" title="تعديل" class="p-2.5 rounded-xl bg-blue-50 text-blue-600 hover:bg-blue-100 transition"><i data-lucide="edit-2" class="w-4 h-4"></i></button>
+                            <button onclick="confirmDeleteProduct('${p.id}')" title="حذف" class="p-2.5 rounded-xl bg-red-50 text-red-600 hover:bg-red-100 transition"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function showToast(message, undoSaleId = null) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'pointer-events-auto bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl border border-slate-700 flex items-center gap-3 text-sm font-bold max-w-md w-full sm:w-auto justify-between transition-all';
+            let html = `<div class="flex items-center gap-2.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span><span>${message}</span></div>`;
+            if (undoSaleId) {
+                html += `<button class="undo-btn bg-amber-500 hover:bg-amber-600 text-slate-900 px-3 py-1 rounded-xl text-xs font-black shrink-0 transition">تراجع</button>`;
+            }
+            toast.innerHTML = html;
+            if (undoSaleId) {
+                toast.querySelector('.undo-btn').onclick = () => undoSale(undoSaleId, toast);
+            }
+            if (container.children.length >= 2) container.firstElementChild.remove();
+            container.appendChild(toast);
+            setTimeout(() => {
+                if (toast.parentElement) {
+                    toast.style.opacity = '0';
+                    setTimeout(() => toast.remove(), 300);
+                }
+            }, undoSaleId ? 4500 : 2500);
+        }
+
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            const actionBtn = document.getElementById('confirm-action-btn');
+            actionBtn.onclick = () => { onConfirm(); closeConfirmModal(); };
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
